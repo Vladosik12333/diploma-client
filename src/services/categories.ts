@@ -1,4 +1,4 @@
-import { apiBaseUrl, type ApiResponse } from './api.ts'
+import { tripApiUrl, type ApiResponse } from './api.ts'
 
 export interface Category {
   id: number
@@ -8,7 +8,7 @@ export interface Category {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const response = await fetch(`${apiBaseUrl}/categories`)
+  const response = await fetch(`${tripApiUrl}/categories`)
 
   if (!response.ok) {
     throw new Error(`Could not load categories (${response.status}).`)

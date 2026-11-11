@@ -9,12 +9,13 @@ export const formatDateTime = (timestamp: string) => formatDate(timestamp, 'd MM
 /** Calendar days from today until `date`, in the user's local timezone. Negative when in the past. */
 export const daysUntil = (date: string) => differenceInCalendarDays(parseISO(date), new Date())
 
-export const isPast = (date: string) => daysUntil(date) < 0
+/** A trip is past only once its end date (and therefore its start date) is behind us. */
+export const isPast = (endDate: string) => daysUntil(endDate) < 0
 
-export function countdownLabel(date: string) {
-  const days = daysUntil(date)
-  if (days < 0) return 'Past'
-  if (days === 0) return 'Today'
+export function countdownLabel(startDate: string, endDate: string) {
+  if (isPast(endDate)) return 'Past'
+  const days = daysUntil(startDate)
+  if (days <= 0) return 'Ongoing'
   if (days === 1) return 'Tomorrow'
   return `in ${days} days`
 }

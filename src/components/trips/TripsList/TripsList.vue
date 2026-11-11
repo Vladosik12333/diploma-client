@@ -21,7 +21,7 @@ defineEmits<{
       <ul class="trip-list">
         <li v-for="trip in items as TripSummary[]" :key="trip.id">
           <RouterLink class="trip-link" :to="{ name: 'trip', params: { id: trip.id } }">
-            <Card class="trip-card" :class="{ 'trip-card--past': isPast(trip.startDate) }">
+            <Card class="trip-card" :class="{ 'trip-card--past': isPast(trip.endDate) }">
               <template #content>
                 <div class="trip-content">
                   <div class="trip-main">
@@ -34,7 +34,7 @@ defineEmits<{
                       <span class="date-day">{{ formatDate(trip.startDate, 'd') }}</span>
                       <span class="date-caption date-year">{{ formatDate(trip.startDate, 'yyyy') }}</span>
                     </time>
-                    <TripCountdownTag :start-date="trip.startDate" />
+                    <TripCountdownTag :start-date="trip.startDate" :end-date="trip.endDate" />
                   </div>
                 </div>
               </template>

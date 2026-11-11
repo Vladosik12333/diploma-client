@@ -1,4 +1,4 @@
-import { apiBaseUrl, type ApiResponse } from './api.ts'
+import { tripApiUrl, type ApiResponse } from './api.ts'
 import type { Category } from './categories.ts'
 
 export const MAX_TRIP_CATEGORIES = 5
@@ -9,6 +9,7 @@ export interface TripSummary {
   id: number
   title: string
   startDate: string
+  endDate: string
   city: string
   country: string
 }
@@ -32,7 +33,6 @@ export interface TripDetails {
   updatedAt: string
 }
 
-/** One page of results; `page` is zero-based. */
 export interface Page<T> {
   content: T[]
   page: number
@@ -58,7 +58,7 @@ export interface CreateTripRequest {
 }
 
 export async function createTrip(trip: CreateTripRequest): Promise<void> {
-  const response = await fetch(`${apiBaseUrl}/trips`, {
+  const response = await fetch(`${tripApiUrl}/trips`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(trip),
@@ -81,7 +81,7 @@ export async function getUserTrips(
   const params = new URLSearchParams({ userId: String(userId), page: String(page), size: String(size) })
   if (search.trim()) params.set('search', search.trim())
 
-  const response = await fetch(`${apiBaseUrl}/trips?${params}`, { signal })
+  const response = await fetch(`${tripApiUrl}/trips?${params}`, { signal })
 
   if (!response.ok) {
     throw new Error(`Could not load trips (${response.status}).`)
@@ -94,7 +94,7 @@ export async function getUserTrips(
 
 export async function getUserTrip(id: number, userId: number, signal?: AbortSignal): Promise<TripDetails | null> {
   const params = new URLSearchParams({ userId: String(userId) })
-  const response = await fetch(`${apiBaseUrl}/trips/${id}?${params}`, { signal })
+  const response = await fetch(`${tripApiUrl}/trips/${id}?${params}`, { signal })
 
   if (response.status === 404) return null
   if (!response.ok) {

@@ -1,4 +1,4 @@
-import { apiBaseUrl, type ApiResponse } from './api.ts'
+import { tripApiUrl, type ApiResponse } from './api.ts'
 
 export interface LocationSuggestion {
   location: string
@@ -7,7 +7,7 @@ export interface LocationSuggestion {
 
 export async function autocompleteLocations(userInput: string): Promise<LocationSuggestion[]> {
   const params = new URLSearchParams({ userInput })
-  const response = await fetch(`${apiBaseUrl}/locations/autocomplete?${params}`)
+  const response = await fetch(`${tripApiUrl}/locations/autocomplete?${params}`)
 
   if (!response.ok) {
     throw new Error(`Could not search locations (${response.status}).`)

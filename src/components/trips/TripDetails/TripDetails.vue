@@ -68,7 +68,7 @@ function backToTrips() {
     <template v-else-if="trip">
       <header class="trip-header">
         <h1 class="trip-title">{{ trip.title }}</h1>
-        <TripCountdownTag :start-date="trip.startDate" />
+        <TripCountdownTag :start-date="trip.startDate" :end-date="trip.endDate" />
       </header>
 
       <Card class="trip-facts">

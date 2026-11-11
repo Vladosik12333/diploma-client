@@ -2,9 +2,9 @@
 import Tag from 'primevue/tag'
 import { countdownLabel, isPast } from '@/helpers/dates.ts'
 
-defineProps<{ startDate: string }>()
+defineProps<{ startDate: string; endDate: string }>()
 </script>
 
 <template>
-  <Tag :value="countdownLabel(startDate)" :severity="isPast(startDate) ? 'secondary' : undefined" rounded />
+  <Tag :value="countdownLabel(startDate, endDate)" :severity="isPast(endDate) ? 'secondary' : undefined" rounded />
 </template>
