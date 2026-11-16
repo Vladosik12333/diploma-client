@@ -11,6 +11,7 @@ import { formatMoney } from '@/helpers/format.ts'
 import { useLatestRequest } from '@/helpers/requests.ts'
 import { CURRENT_USER_ID, getUserTrip, type TripDetails } from '@/services/trips.ts'
 import TripCountdownTag from '@/components/commons/TripCountdownTag/TripCountdownTag.vue'
+import TripPlan from '@/components/trips/TripPlan/TripPlan.vue'
 
 const props = defineProps<{ id: number }>()
 
@@ -103,6 +104,8 @@ function backToTrips() {
           <p v-else class="text-muted">No categories chosen.</p>
         </template>
       </Card>
+
+      <TripPlan :trip-id="trip.id" :currency="trip.currency" />
     </template>
   </main>
 </template>
@@ -173,7 +176,11 @@ function backToTrips() {
   gap: tokens.$space-xs;
 }
 
-.trip-categories p {
-  margin: 0;
+.trip-categories {
+  margin-bottom: tokens.$space-md;
+
+  p {
+    margin: 0;
+  }
 }
 </style>

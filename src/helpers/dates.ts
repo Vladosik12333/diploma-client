@@ -27,3 +27,6 @@ export function formatDateRange(startDate: string, endDate: string) {
   const startPattern = isSameYear(start, end) ? 'd MMM' : 'd MMM yyyy'
   return `${format(start, startPattern)} – ${format(end, 'd MMM yyyy')}`
 }
+
+/** "09:30" from a backend local time ("09:30:00"). */
+export const formatTime = (time: string) => time.slice(0, 5)
