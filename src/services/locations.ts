@@ -1,9 +1,12 @@
 import { tripApiUrl, type ApiResponse } from './api.ts'
 
 export interface LocationSuggestion {
-  location: string
-  googlePlaceId: string
+  geonameId: number
+  city: string
+  country: string
 }
+
+export const formatLocation = ({ city, country }: LocationSuggestion) => `${city}, ${country}`
 
 export async function autocompleteLocations(userInput: string): Promise<LocationSuggestion[]> {
   const params = new URLSearchParams({ userInput })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import AutoComplete, {type AutoCompleteCompleteEvent} from 'primevue/autocomplete'
-import {autocompleteLocations, type LocationSuggestion} from '@/services/locations.ts'
+import {autocompleteLocations, formatLocation, type LocationSuggestion} from '@/services/locations.ts'
 
 const props = defineProps<{ modelValue: string | LocationSuggestion | null, invalid?: boolean }>()
 
@@ -31,7 +31,7 @@ async function searchLocations(event: AutoCompleteCompleteEvent) {
       :model-value="props.modelValue"
       input-id="trip-place-id"
       :suggestions="suggestions"
-      option-label="location"
+      :option-label="formatLocation"
       placeholder="Warsaw, Poland"
       :maxlength="100"
       :force-selection="true"

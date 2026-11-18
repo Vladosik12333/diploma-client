@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { Form, FormField, type FormInstance, type FormSubmitEvent } from '@primevue/forms'
 import { zodResolver } from '@primevue/forms/resolvers/zod'
-import { addMonths, format, startOfDay } from 'date-fns'
+import { addDays, addMonths, differenceInCalendarDays, format, min, startOfDay } from 'date-fns'
 import Button from 'primevue/button'
 import DatePicker from 'primevue/datepicker'
 import Dialog from 'primevue/dialog'
@@ -12,9 +12,18 @@ import InputGroupAddon from 'primevue/inputgroupaddon'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
+import Select from 'primevue/select'
 import { z } from 'zod'
 import { type LocationSuggestion } from '@/services/locations.ts'
-import { createTrip, CURRENT_USER_ID, MAX_TRIP_CATEGORIES } from '@/services/trips.ts'
+import {
+  createTrip,
+  CURRENT_USER_ID,
+  MAX_TRAVELERS_COUNT,
+  MAX_TRIP_CATEGORIES,
+  MAX_TRIP_DAYS,
+  TRAVEL_MODES,
+  type TravelMode,
+} from '@/services/trips.ts'
 import CategorySelect from './CategorySelect.vue'
 import LocationAutocomplete from './LocationAutocomplete.vue'
 
@@ -37,12 +46,17 @@ const categoryLoadError = ref('')
 const firstSelectableDate = startOfDay(new Date())
 const lastSelectableDate = addMonths(firstSelectableDate, 3)
 
+const lastSelectableEndDate = (startDate: Date | null) =>
+  startDate ? min([addDays(startDate, MAX_TRIP_DAYS - 1), lastSelectableDate]) : lastSelectableDate
+
 const initialValues = {
   title: '',
   startDate: null as Date | null,
   endDate: null as Date | null,
   budgetAmount: null as number | null,
-  googlePlaceId: null as string | LocationSuggestion | null,
+  travelMode: null as TravelMode | null,
+  travelersCount: 1 as number | null,
+  location: null as string | LocationSuggestion | null,
   categoryIds: [] as number[],
 }
 
@@ -54,9 +68,15 @@ const tripSchema = z.object({
     .int('Budget must be a whole number.')
     .min(0, 'Budget cannot be negative.')
     .max(1_000_000, 'Budget cannot exceed 1,000,000.'),
-  googlePlaceId: z.object({
-    location: z.string(),
-    googlePlaceId: z.string().trim().min(1, 'Choose a city.'),
+  travelMode: z.enum(['WALK', 'PUBLIC_TRANSPORT', 'CAR'], { error: 'Choose how you get around.' }),
+  travelersCount: z.number({ error: 'Enter the number of travellers.' })
+    .int('Travellers must be a whole number.')
+    .min(1, 'At least one traveller.')
+    .max(MAX_TRAVELERS_COUNT, `Up to ${MAX_TRAVELERS_COUNT} travellers.`),
+  location: z.object({
+    geonameId: z.number().int().positive(),
+    city: z.string(),
+    country: z.string(),
   }, { error: 'Choose a city.' }),
   categoryIds: z.array(z.number().int().positive())
     .min(1, 'Choose at least one category.')
@@ -64,6 +84,10 @@ const tripSchema = z.object({
 }).refine(({ startDate, endDate }) => endDate >= startDate, {
   path: ['endDate'],
   message: 'End date cannot be before the start date.',
+  when: ({ issues }) => !issues.some(({ path }) => path?.[0] === 'startDate' || path?.[0] === 'endDate'),
+}).refine(({ startDate, endDate }) => differenceInCalendarDays(endDate, startDate) < MAX_TRIP_DAYS, {
+  path: ['endDate'],
+  message: `Trip cannot be longer than ${MAX_TRIP_DAYS} days.`,
   when: ({ issues }) => !issues.some(({ path }) => path?.[0] === 'startDate' || path?.[0] === 'endDate'),
 })
 
@@ -90,7 +114,9 @@ async function submitTrip(event: FormSubmitEvent) {
       startDate: format(values.startDate, 'yyyy-MM-dd'),
       endDate: format(values.endDate, 'yyyy-MM-dd'),
       budgetAmount: values.budgetAmount,
-      googlePlaceId: values.googlePlaceId.googlePlaceId,
+      travelMode: values.travelMode,
+      travelersCount: values.travelersCount,
+      geonameId: values.location.geonameId,
       categoryIds: [...new Set<number>(values.categoryIds)],
     })
 
@@ -132,7 +158,7 @@ function handleCategoryLoadError(message: string) {
           </IftaLabel>
           <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
         </FormField>
-        <FormField v-slot="field" class="form-field" name="googlePlaceId">
+        <FormField v-slot="field" class="form-field" name="location">
           <IftaLabel>
             <LocationAutocomplete :model-value="field.value ?? null" :invalid="field.invalid" @update:model-value="field.props.onChange({ value: $event })" @search-error="handleLocationSearchError" />
             <label for="trip-place-id">City</label>
@@ -162,8 +188,22 @@ function handleCategoryLoadError(message: string) {
         </FormField>
         <FormField v-slot="field" class="form-field" name="endDate">
           <IftaLabel>
-            <DatePicker v-bind="field.props" input-id="trip-end" date-format="yy-mm-dd" placeholder="Select date" show-icon icon-display="input" :min-date="form.startDate?.value ?? firstSelectableDate" :max-date="lastSelectableDate" />
+            <DatePicker v-bind="field.props" input-id="trip-end" date-format="yy-mm-dd" placeholder="Select date" show-icon icon-display="input" :min-date="form.startDate?.value ?? firstSelectableDate" :max-date="lastSelectableEndDate(form.startDate?.value ?? null)" />
             <label for="trip-end">Ends</label>
+          </IftaLabel>
+          <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
+        </FormField>
+        <FormField v-slot="field" class="form-field" name="travelMode">
+          <IftaLabel>
+            <Select v-bind="field.props" input-id="trip-travel-mode" :options="TRAVEL_MODES" option-label="label" option-value="value" placeholder="Select" />
+            <label for="trip-travel-mode">Getting around</label>
+          </IftaLabel>
+          <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
+        </FormField>
+        <FormField v-slot="field" class="form-field" name="travelersCount">
+          <IftaLabel>
+            <InputNumber v-bind="field.props" input-id="trip-travelers" show-buttons :min="1" :max="MAX_TRAVELERS_COUNT" />
+            <label for="trip-travelers">Travellers</label>
           </IftaLabel>
           <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
         </FormField>
@@ -237,8 +277,15 @@ function handleCategoryLoadError(message: string) {
 .trip-form :deep(.p-inputtext),
 .trip-form :deep(.p-datepicker),
 .trip-form :deep(.p-inputnumber),
-.trip-form :deep(.p-multiselect) {
+.trip-form :deep(.p-multiselect),
+.trip-form :deep(.p-select) {
   width: 100%;
+}
+
+.trip-form :deep(.p-inputtext),
+.trip-form :deep(.p-select-label),
+.trip-form :deep(.p-multiselect-label) {
+  line-height: 1.25rem;
 }
 
 .trip-form :deep(.p-message) { margin: .375rem 0 0; }

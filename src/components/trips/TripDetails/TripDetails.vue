@@ -7,9 +7,9 @@ import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
 import { useRouter } from 'vue-router'
 import { formatDateRange, formatDateTime } from '@/helpers/dates.ts'
-import { formatMoney } from '@/helpers/format.ts'
+import { formatMoney, pluralize } from '@/helpers/format.ts'
 import { useLatestRequest } from '@/helpers/requests.ts'
-import { CURRENT_USER_ID, getUserTrip, type TripDetails } from '@/services/trips.ts'
+import { CURRENT_USER_ID, getUserTrip, travelModeLabel, type TripDetails } from '@/services/trips.ts'
 import TripCountdownTag from '@/components/commons/TripCountdownTag/TripCountdownTag.vue'
 import TripPlan from '@/components/trips/TripPlan/TripPlan.vue'
 
@@ -88,6 +88,14 @@ function backToTrips() {
               <dd>{{ formatMoney(trip.budgetAmount, trip.currency) }}</dd>
             </div>
             <div class="fact">
+              <dt class="text-muted"><i class="pi pi-users" aria-hidden="true"></i> Travellers</dt>
+              <dd>{{ pluralize(trip.travelersCount, 'person', 'people') }}</dd>
+            </div>
+            <div class="fact">
+              <dt class="text-muted"><i class="pi pi-compass" aria-hidden="true"></i> Getting around</dt>
+              <dd>{{ travelModeLabel(trip.travelMode) }}</dd>
+            </div>
+            <div class="fact">
               <dt class="text-muted"><i class="pi pi-clock" aria-hidden="true"></i> Created</dt>
               <dd><time :datetime="trip.createdAt">{{ formatDateTime(trip.createdAt) }}</time></dd>
             </div>
@@ -148,7 +156,7 @@ function backToTrips() {
 .facts {
   display: grid;
   gap: tokens.$space-md;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
 }
 
