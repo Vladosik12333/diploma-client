@@ -168,13 +168,13 @@ function handleCategoryLoadError(message: string) {
         </FormField>
         <FormField v-slot="field" class="form-field" name="budgetAmount">
           <InputGroup>
-            <InputGroupAddon>€</InputGroupAddon>
+            <InputGroupAddon><i class="pi pi-wallet" aria-hidden="true"></i></InputGroupAddon>
             <IftaLabel>
               <InputNumber v-bind="field.props" input-id="trip-budget" mode="decimal" locale="en-US"
                            :min-fraction-digits="0" :max-fraction-digits="0"
                            :min="0" :max="1000000"
                            placeholder="500" />
-              <label for="trip-budget">Budget</label>
+              <label for="trip-budget">Budget in local currency</label>
             </IftaLabel>
           </InputGroup>
           <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
