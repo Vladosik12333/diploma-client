@@ -6,7 +6,12 @@ export type LlmProvider = 'OPENAI' | 'ANTHROPIC'
 
 export type PlanVariantType = 'INITIAL' | 'OPTIMIZED'
 
-export type PlanItemIssue = 'NOT_FOUND' | 'CLOSED_AT_VISIT_TIME' | 'OVER_CAPACITY'
+export type PlanItemIssueType = 'NOT_FOUND' | 'CLOSED_AT_VISIT_TIME' | 'OVER_CAPACITY'
+
+export interface Provider {
+  provider: LlmProvider
+  model: string
+}
 
 export interface PlanSummary {
   id: number
@@ -17,23 +22,19 @@ export interface PlanSummary {
   createdAt: string
 }
 
+/** Items come sorted by day and start time; durations are computed by the backend. */
 export interface PlanItem {
   id: number
+  placeId: number
   dayDate: string
-  position: number
   name: string
   googlePlaceId: string | null
-  category: string | null
-  estimatedDurationMin: number | null
-  latitude: number | null
-  longitude: number | null
-  address: string | null
+  importance: number | null
   startTime: string | null
   endTime: string | null
-  estimatedCost: number | null
-  openTime: string | null
-  closeTime: string | null
-  issue: PlanItemIssue | null
+  durationMinutes: number | null
+  travelMinutes: number | null
+  issues: PlanItemIssueType[]
 }
 
 export interface PlanReview {
@@ -58,6 +59,18 @@ export interface PlanVariant {
 export interface PlanDetails extends PlanSummary {
   initial: PlanVariant | null
   optimized: PlanVariant | null
+}
+
+export async function getProviders(signal?: AbortSignal): Promise<Provider[]> {
+  const response = await fetch(`${planApiUrl}/providers`, { signal })
+
+  if (!response.ok) {
+    throw new Error(`Could not load AI providers (${response.status}).`)
+  }
+
+  const body = await response.json() as ApiResponse<Provider[]>
+  if (!body.success) throw new Error(body.message || 'Could not load AI providers.')
+  return body.data
 }
 
 export async function getTripPlans(tripId: number, userId: number, signal?: AbortSignal): Promise<PlanSummary[]> {

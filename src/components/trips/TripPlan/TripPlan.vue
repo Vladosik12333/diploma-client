@@ -7,26 +7,31 @@ import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
+import Tab from 'primevue/tab'
+import TabList from 'primevue/tablist'
+import Tabs from 'primevue/tabs'
 import Tag from 'primevue/tag'
 import { formatDate, formatDateTime, formatTime } from '@/helpers/dates.ts'
-import { formatDuration, formatMoney } from '@/helpers/format.ts'
+import { formatDuration } from '@/helpers/format.ts'
 import { useLatestRequest } from '@/helpers/requests.ts'
 import {
   generatePlan,
   getPlan,
+  getProviders,
   getTripPlans,
   isFinalStatus,
   type GenerationStatus,
   type LlmProvider,
   type PlanDetails,
   type PlanItem,
-  type PlanItemIssue,
+  type PlanItemIssueType,
   type PlanSummary,
+  type Provider,
   type PlanVariantType,
 } from '@/services/plans.ts'
-import { CURRENT_USER_ID } from '@/services/trips.ts'
+import { CURRENT_USER_ID, type TravelMode } from '@/services/trips.ts'
 
-const props = defineProps<{ tripId: number; currency: string }>()
+const props = defineProps<{ tripId: number; travelMode: TravelMode }>()
 
 const STATUS_LABELS: Record<GenerationStatus, string> = {
   PENDING: 'Queued',
@@ -37,16 +42,25 @@ const STATUS_LABELS: Record<GenerationStatus, string> = {
   FAILED: 'Failed',
 }
 
-const ISSUE_LABELS: Record<PlanItemIssue, string> = {
+const TRAVEL_SUFFIXES: Record<TravelMode, string> = {
+  WALK: 'on foot',
+  PUBLIC_TRANSPORT: 'by public transport',
+  CAR: 'by car',
+}
+
+/** Generation stages in order, shown as a progress line while the plan is not final. */
+const PROGRESS_STEPS: GenerationStatus[] = ['PENDING', 'GENERATING', 'OPTIMIZING', 'REVIEWING', 'DONE']
+
+const ISSUE_LABELS: Record<PlanItemIssueType, string> = {
   NOT_FOUND: 'Place not found',
   CLOSED_AT_VISIT_TIME: 'Closed at visit time',
   OVER_CAPACITY: 'Too busy',
 }
 
-const PROVIDER_OPTIONS: { label: string; value: LlmProvider }[] = [
-  { label: 'OpenAI', value: 'OPENAI' },
-  { label: 'Anthropic', value: 'ANTHROPIC' },
-]
+const PROVIDER_LABELS: Record<LlmProvider, string> = {
+  OPENAI: 'OpenAI',
+  ANTHROPIC: 'Anthropic',
+}
 
 const POLL_INTERVAL_MS = 3000
 
@@ -66,7 +80,8 @@ const planError = ref('')
 
 const variantType = ref<PlanVariantType>('OPTIMIZED')
 
-const provider = ref<LlmProvider>('OPENAI')
+const providers = ref<Provider[]>([])
+const provider = ref<LlmProvider | null>(null)
 const generating = ref(false)
 const generateError = ref('')
 
@@ -77,12 +92,50 @@ const poll = useTimeoutFn(() => loadPlan({ silent: true }), POLL_INTERVAL_MS, { 
 const plansRequest = useLatestRequest()
 const planRequest = useLatestRequest()
 
-const planOptions = computed(() =>
-  plans.value.map((summary) => ({
-    value: summary.id,
-    label: `${formatDateTime(summary.createdAt)} · ${summary.model} · ${STATUS_LABELS[summary.status]}`,
+const providerOptions = computed(() =>
+  providers.value.map((option) => ({
+    value: option.provider,
+    label: `${PROVIDER_LABELS[option.provider]} · ${option.model}`,
   })),
 )
+
+/** Plans come newest first; numbers count from the oldest so a plan keeps its number when new ones are added. */
+const planTabs = computed(() =>
+  plans.value.map((summary, index) => ({
+    id: summary.id,
+    label: `Plan ${plans.value.length - index} · ${PROVIDER_LABELS[summary.provider]}`,
+    title: `${formatDateTime(summary.createdAt)} · ${summary.model} · ${STATUS_LABELS[summary.status]}`,
+    icon: isFinalStatus(summary.status) ? null : 'pi pi-spin pi-spinner',
+  })),
+)
+
+type StepState = 'done' | 'active' | 'pending' | 'canceled'
+
+const STEP_ICONS: Record<StepState, string> = {
+  done: 'pi pi-check-circle',
+  active: 'pi pi-spin pi-spinner',
+  pending: 'pi pi-circle',
+  canceled: 'pi pi-times-circle',
+}
+
+/**
+ * A FAILED plan does not say at which stage it failed, so only the last step shows the failure (as "Failed") and the
+ * others stay pending; the error message explains.
+ */
+const progressSteps = computed(() => {
+  const current = plan.value
+  if (!current) return []
+
+  const currentIndex = PROGRESS_STEPS.indexOf(current.status)
+
+  return PROGRESS_STEPS.map((status, index): { status: GenerationStatus; state: StepState } => {
+    if (current.status === 'FAILED') {
+      return status === 'DONE' ? { status: 'FAILED', state: 'canceled' } : { status, state: 'pending' }
+    }
+    if (current.status === 'DONE' || index < currentIndex) return { status, state: 'done' }
+    return { status, state: index === currentIndex ? 'active' : 'pending' }
+  })
+})
 
 const variant = computed(() =>
   variantType.value === 'OPTIMIZED' ? plan.value?.optimized ?? null : plan.value?.initial ?? null,
@@ -90,13 +143,20 @@ const variant = computed(() =>
 
 const days = computed(() => {
   const byDay = new Map<string, PlanItem[]>()
-  const items = [...(variant.value?.items ?? [])].sort((a, b) =>
-    a.dayDate.localeCompare(b.dayDate) || a.position - b.position)
-  for (const item of items) {
+  for (const item of variant.value?.items ?? []) {
     byDay.set(item.dayDate, [...(byDay.get(item.dayDate) ?? []), item])
   }
   return [...byDay].map(([date, dayItems]) => ({ date, items: dayItems }))
 })
+
+async function loadProviders() {
+  try {
+    providers.value = await getProviders()
+    provider.value = providers.value[0]?.provider ?? null
+  } catch {
+    generateError.value = 'Could not load AI providers.'
+  }
+}
 
 async function loadPlans() {
   const signal = plansRequest.next()
@@ -143,6 +203,8 @@ async function loadPlan({ silent = false } = {}) {
 }
 
 async function startGeneration() {
+  if (!provider.value) return
+
   generating.value = true
   generateError.value = ''
 
@@ -157,6 +219,7 @@ async function startGeneration() {
   }
 }
 
+loadProviders()
 watch(() => props.tripId, loadPlans, { immediate: true })
 watch(selectedPlanId, () => loadPlan())
 </script>
@@ -168,17 +231,8 @@ watch(selectedPlanId, () => loadPlan())
         <span>Plan</span>
         <div class="plan-actions">
           <Select
-            v-if="plans.length > 1"
-            v-model="selectedPlanId"
-            :options="planOptions"
-            option-label="label"
-            option-value="value"
-            aria-label="Choose plan"
-            size="small"
-          />
-          <Select
             v-model="provider"
-            :options="PROVIDER_OPTIONS"
+            :options="providerOptions"
             option-label="label"
             option-value="value"
             aria-label="AI provider"
@@ -190,7 +244,7 @@ watch(selectedPlanId, () => loadPlan())
             icon="pi pi-sparkles"
             size="small"
             :loading="generating"
-            :disabled="plansLoading || generationInProgress"
+            :disabled="plansLoading || generationInProgress || !provider"
             @click="startGeneration"
           />
         </div>
@@ -201,6 +255,21 @@ watch(selectedPlanId, () => loadPlan())
       <Message v-if="generateError" class="generate-error" severity="error" closable @close="generateError = ''">
         {{ generateError }}
       </Message>
+
+      <Tabs
+        v-if="!plansLoading && plans.length > 1 && selectedPlanId !== null"
+        class="plan-tabs"
+        :value="selectedPlanId"
+        scrollable
+        @update:value="selectedPlanId = Number($event)"
+      >
+        <TabList>
+          <Tab v-for="tab in planTabs" :key="tab.id" :value="tab.id" :title="tab.title">
+            <i v-if="tab.icon" :class="tab.icon" aria-hidden="true"></i>
+            {{ tab.label }}
+          </Tab>
+        </TabList>
+      </Tabs>
 
       <div v-if="plansLoading || planLoading" class="plan-loading">
         <ProgressSpinner aria-label="Loading plan" />
@@ -219,13 +288,31 @@ watch(selectedPlanId, () => loadPlan())
       </Message>
 
       <template v-else-if="plan">
-        <Message v-if="plan.status === 'FAILED'" severity="error" :closable="false">
-          Plan generation failed.
+        <div class="plan-info">
+          <span class="text-muted">
+            {{ PROVIDER_LABELS[plan.provider] }} · {{ plan.model }} · {{ formatDateTime(plan.createdAt) }}
+          </span>
+        </div>
+
+        <ol class="progress-steps">
+          <li
+            v-for="step in progressSteps"
+            :key="step.status"
+            class="progress-step"
+            :class="`progress-step--${step.state}`"
+          >
+            <i :class="STEP_ICONS[step.state]" aria-hidden="true"></i>
+            {{ STATUS_LABELS[step.status] }}
+          </li>
+        </ol>
+
+        <Message v-if="plan.status === 'FAILED'" severity="error" icon="pi pi-times-circle" :closable="false">
+          This plan could not be generated. Generate a new plan to try again, possibly with another AI provider.
         </Message>
 
-        <Message v-else-if="plan.status !== 'DONE'" severity="info" icon="pi pi-spin pi-spinner" :closable="false">
-          {{ STATUS_LABELS[plan.status] }}… This can take a minute, the plan will appear here when it's ready.
-        </Message>
+        <p v-else-if="plan.status !== 'DONE'" class="text-muted">
+          This can take a minute, the plan will appear here when it's ready.
+        </p>
 
         <template v-else>
           <div class="plan-toolbar">
@@ -253,28 +340,40 @@ watch(selectedPlanId, () => loadPlan())
             <h3 class="day-title">
               <time :datetime="day.date">{{ formatDate(day.date, 'EEEE, d MMM') }}</time>
             </h3>
-            <ol class="day-items">
-              <li v-for="item in day.items" :key="item.id" class="plan-item">
-                <span class="item-time text-muted">
-                  <template v-if="item.startTime">
-                    {{ formatTime(item.startTime) }}<template v-if="item.endTime"> – {{ formatTime(item.endTime) }}</template>
+            <ol class="timeline">
+              <template v-for="item in day.items" :key="item.id">
+                <li v-if="item.travelMinutes" class="timeline-travel" :class="{ 'timeline-travel--overlap': item.travelMinutes < 0 }">
+                  <template v-if="item.travelMinutes > 0">
+                    <i class="pi pi-arrow-down" aria-hidden="true"></i>
+                    {{ formatDuration(item.travelMinutes) }} {{ TRAVEL_SUFFIXES[travelMode] }}
                   </template>
-                </span>
-                <div class="item-main">
-                  <span class="item-name">{{ item.name }}</span>
-                  <span v-if="item.address" class="item-address text-muted">{{ item.address }}</span>
-                  <div class="item-meta">
-                    <Tag v-if="item.category" :value="item.category" severity="secondary" rounded />
-                    <span v-if="item.estimatedDurationMin" class="text-muted">
-                      <i class="pi pi-clock" aria-hidden="true"></i> {{ formatDuration(item.estimatedDurationMin) }}
-                    </span>
-                    <span v-if="item.estimatedCost" class="text-muted">
-                      <i class="pi pi-wallet" aria-hidden="true"></i> {{ formatMoney(item.estimatedCost, currency) }}
-                    </span>
-                    <Tag v-if="item.issue" :value="ISSUE_LABELS[item.issue]" icon="pi pi-exclamation-triangle" severity="warn" rounded />
+                  <template v-else>
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                    Overlaps by {{ formatDuration(-item.travelMinutes) }}
+                  </template>
+                </li>
+                <li class="timeline-stop">
+                  <span class="stop-time">
+                    <template v-if="item.startTime">
+                      {{ formatTime(item.startTime) }}<template v-if="item.endTime"> – {{ formatTime(item.endTime) }}</template>
+                    </template>
+                  </span>
+                  <div class="stop-main">
+                    <span class="stop-name">{{ item.name }}</span>
+                    <div class="stop-meta">
+                      <span v-if="item.durationMinutes && item.durationMinutes > 0" class="meta-value">{{ formatDuration(item.durationMinutes) }}</span>
+                      <Tag
+                        v-for="issue in item.issues"
+                        :key="issue"
+                        :value="ISSUE_LABELS[issue]"
+                        icon="pi pi-exclamation-triangle"
+                        severity="warn"
+                        rounded
+                      />
+                    </div>
                   </div>
-                </div>
-              </li>
+                </li>
+              </template>
             </ol>
           </section>
         </template>
@@ -301,6 +400,71 @@ watch(selectedPlanId, () => loadPlan())
 
 .generate-error {
   margin-bottom: tokens.$space-sm;
+}
+
+.plan-tabs {
+  margin-bottom: tokens.$space-md;
+}
+
+.plan-tabs i {
+  margin-right: .25rem;
+}
+
+.plan-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: tokens.$space-xs;
+  margin-bottom: tokens.$space-sm;
+  font-size: tokens.$font-size-sm;
+}
+
+.progress-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: tokens.$space-xs;
+  margin: 0 0 tokens.$space-md;
+  padding: 0;
+  font-size: tokens.$font-size-sm;
+  list-style: none;
+}
+
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  color: var(--p-text-muted-color);
+
+  // Connector between steps
+  & + &::before {
+    width: 1.5rem;
+    margin-right: tokens.$space-xs;
+    border-top: 1px solid var(--p-content-border-color);
+    content: '';
+  }
+}
+
+.progress-step--done {
+  color: var(--p-text-color);
+
+  i {
+    color: var(--p-primary-color);
+  }
+}
+
+.progress-step--canceled {
+  color: var(--p-red-500);
+}
+
+.progress-step--active {
+  color: var(--p-text-color);
+  font-weight: 600;
+
+  i {
+    color: var(--p-primary-color);
+  }
 }
 
 .plan-loading {
@@ -334,7 +498,7 @@ watch(selectedPlanId, () => loadPlan())
   font-size: tokens.$font-size-base;
 }
 
-.day-items {
+.timeline {
   display: flex;
   flex-direction: column;
   gap: tokens.$space-sm;
@@ -343,36 +507,58 @@ watch(selectedPlanId, () => loadPlan())
   list-style: none;
 }
 
-.plan-item {
+// Time column · content; travel rows are indented to the content column
+.timeline-stop {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  gap: tokens.$space-sm;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  column-gap: tokens.$space-md;
+  align-items: baseline;
 }
 
-.item-time {
+.stop-time {
+  color: var(--p-text-color);
   font-size: tokens.$font-size-sm;
   font-variant-numeric: tabular-nums;
 }
 
-.item-main {
+.stop-main {
   display: flex;
   flex-direction: column;
   gap: .25rem;
 }
 
-.item-name {
+.stop-name {
   font-weight: 600;
 }
 
-.item-address {
-  font-size: tokens.$font-size-sm;
-}
-
-.item-meta {
+.stop-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: tokens.$space-xs;
+  color: var(--p-text-muted-color);
   font-size: tokens.$font-size-sm;
+
+  .meta-value + .meta-value::before {
+    margin-right: tokens.$space-xs;
+    content: '·';
+  }
+}
+
+.timeline-travel {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  margin-left: calc(7.5rem + #{tokens.$space-md});
+  color: var(--p-text-muted-color);
+  font-size: tokens.$font-size-sm;
+
+  i {
+    font-size: .75rem;
+  }
+}
+
+.timeline-travel--overlap {
+  color: var(--p-orange-600);
 }
 </style>
