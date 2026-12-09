@@ -65,7 +65,7 @@ const tripSchema = z.object({
   endDate: z.date({ error: 'Choose an end date.' }),
   mealsPerDay: z.number({ error: 'Choose meals per day.' })
     .int()
-    .min(1, 'At least 1 meal per day.')
+    .min(0, 'Meals per day cannot be negative.')
     .max(MAX_MEALS_PER_DAY, `Up to ${MAX_MEALS_PER_DAY} meals per day.`),
   travelMode: z.enum(['WALK', 'PUBLIC_TRANSPORT', 'CAR'], { error: 'Choose how you get around.' }),
   travelersCount: z.number({ error: 'Enter the number of travellers.' })
@@ -167,7 +167,7 @@ function handleCategoryLoadError(message: string) {
         </FormField>
         <FormField v-slot="field" class="form-field" name="mealsPerDay">
           <IftaLabel>
-            <InputNumber v-bind="field.props" input-id="trip-meals" show-buttons :min="1" :max="MAX_MEALS_PER_DAY" />
+            <InputNumber v-bind="field.props" input-id="trip-meals" show-buttons :min="0" :max="MAX_MEALS_PER_DAY" />
             <label for="trip-meals">Meals per day</label>
           </IftaLabel>
           <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
