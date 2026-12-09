@@ -3,6 +3,8 @@ import type { Category } from './categories.ts'
 
 export const MAX_TRIP_CATEGORIES = 5
 
+export const MAX_MEALS_PER_DAY = 3
+
 export const MAX_TRIP_DAYS = 3
 
 export const MAX_TRAVELERS_COUNT = 10
@@ -34,8 +36,7 @@ export interface TripDetails {
   title: string
   startDate: string
   endDate: string
-  budgetAmount: number
-  currency: string
+  mealsPerDay: number
   travelMode: TravelMode
   travelersCount: number
   location: {
@@ -69,7 +70,7 @@ export interface CreateTripRequest {
   title: string
   startDate: string
   endDate: string
-  budgetAmount: number
+  mealsPerDay: number
   travelMode: TravelMode
   travelersCount: number
   geonameId: number

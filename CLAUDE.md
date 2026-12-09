@@ -52,7 +52,4 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
 
 ## Plans
 
-1. Done: plans UI adapted to the current plan-service response (see "Current state").
-2. Redesign the plans UI again once every stage in `diploma-plan-service` is ready (grounding, optimizer, review
-   and regeneration loop), e.g. comparing INITIAL and OPTIMIZED, showing issues and review scores.
-3. Add the auth UI once the auth service is ready (see `../diploma-gateway/CLAUDE.md` plans).
+The project roadmap lives in `../diploma-plan-service/CLAUDE.md` (Plans).

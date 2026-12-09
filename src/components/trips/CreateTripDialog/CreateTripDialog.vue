@@ -7,8 +7,6 @@ import Button from 'primevue/button'
 import DatePicker from 'primevue/datepicker'
 import Dialog from 'primevue/dialog'
 import IftaLabel from 'primevue/iftalabel'
-import InputGroup from 'primevue/inputgroup'
-import InputGroupAddon from 'primevue/inputgroupaddon'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -18,6 +16,7 @@ import { type LocationSuggestion } from '@/services/locations.ts'
 import {
   createTrip,
   CURRENT_USER_ID,
+  MAX_MEALS_PER_DAY,
   MAX_TRAVELERS_COUNT,
   MAX_TRIP_CATEGORIES,
   MAX_TRIP_DAYS,
@@ -53,7 +52,7 @@ const initialValues = {
   title: '',
   startDate: null as Date | null,
   endDate: null as Date | null,
-  budgetAmount: null as number | null,
+  mealsPerDay: 2 as number | null,
   travelMode: null as TravelMode | null,
   travelersCount: 1 as number | null,
   location: null as string | LocationSuggestion | null,
@@ -64,10 +63,10 @@ const tripSchema = z.object({
   title: z.string().trim().min(1, 'Enter a trip name.'),
   startDate: z.date({ error: 'Choose a start date.' }),
   endDate: z.date({ error: 'Choose an end date.' }),
-  budgetAmount: z.number({ error: 'Enter a budget.' })
-    .int('Budget must be a whole number.')
-    .min(0, 'Budget cannot be negative.')
-    .max(1_000_000, 'Budget cannot exceed 1,000,000.'),
+  mealsPerDay: z.number({ error: 'Choose meals per day.' })
+    .int()
+    .min(1, 'At least 1 meal per day.')
+    .max(MAX_MEALS_PER_DAY, `Up to ${MAX_MEALS_PER_DAY} meals per day.`),
   travelMode: z.enum(['WALK', 'PUBLIC_TRANSPORT', 'CAR'], { error: 'Choose how you get around.' }),
   travelersCount: z.number({ error: 'Enter the number of travellers.' })
     .int('Travellers must be a whole number.')
@@ -113,7 +112,7 @@ async function submitTrip(event: FormSubmitEvent) {
       title: values.title.trim(),
       startDate: format(values.startDate, 'yyyy-MM-dd'),
       endDate: format(values.endDate, 'yyyy-MM-dd'),
-      budgetAmount: values.budgetAmount,
+      mealsPerDay: values.mealsPerDay,
       travelMode: values.travelMode,
       travelersCount: values.travelersCount,
       geonameId: values.location.geonameId,
@@ -166,17 +165,11 @@ function handleCategoryLoadError(message: string) {
           <Message v-if="locationSearchError || field.invalid" severity="error" size="small"
                    variant="simple">{{ locationSearchError || field.error?.message }}</Message>
         </FormField>
-        <FormField v-slot="field" class="form-field" name="budgetAmount">
-          <InputGroup>
-            <InputGroupAddon><i class="pi pi-wallet" aria-hidden="true"></i></InputGroupAddon>
-            <IftaLabel>
-              <InputNumber v-bind="field.props" input-id="trip-budget" mode="decimal" locale="en-US"
-                           :min-fraction-digits="0" :max-fraction-digits="0"
-                           :min="0" :max="1000000"
-                           placeholder="500" />
-              <label for="trip-budget">Budget in local currency</label>
-            </IftaLabel>
-          </InputGroup>
+        <FormField v-slot="field" class="form-field" name="mealsPerDay">
+          <IftaLabel>
+            <InputNumber v-bind="field.props" input-id="trip-meals" show-buttons :min="1" :max="MAX_MEALS_PER_DAY" />
+            <label for="trip-meals">Meals per day</label>
+          </IftaLabel>
           <Message v-if="field.invalid" severity="error" size="small" variant="simple">{{ field.error?.message }}</Message>
         </FormField>
         <FormField v-slot="field" class="form-field" name="startDate">

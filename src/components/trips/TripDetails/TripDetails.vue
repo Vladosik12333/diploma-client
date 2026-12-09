@@ -7,7 +7,7 @@ import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
 import { useRouter } from 'vue-router'
 import { formatDateRange, formatDateTime } from '@/helpers/dates.ts'
-import { formatMoney, pluralize } from '@/helpers/format.ts'
+import { pluralize } from '@/helpers/format.ts'
 import { useLatestRequest } from '@/helpers/requests.ts'
 import { CURRENT_USER_ID, getUserTrip, travelModeLabel, type TripDetails } from '@/services/trips.ts'
 import TripCountdownTag from '@/components/commons/TripCountdownTag/TripCountdownTag.vue'
@@ -84,8 +84,8 @@ function backToTrips() {
               <dd><time :datetime="trip.startDate">{{ formatDateRange(trip.startDate, trip.endDate) }}</time></dd>
             </div>
             <div class="fact">
-              <dt class="text-muted"><i class="pi pi-wallet" aria-hidden="true"></i> Budget</dt>
-              <dd>{{ formatMoney(trip.budgetAmount, trip.currency) }}</dd>
+              <dt class="text-muted"><i class="pi pi-utensils" aria-hidden="true"></i> Meals per day</dt>
+              <dd>{{ pluralize(trip.mealsPerDay, 'meal') }}</dd>
             </div>
             <div class="fact">
               <dt class="text-muted"><i class="pi pi-users" aria-hidden="true"></i> Travellers</dt>
