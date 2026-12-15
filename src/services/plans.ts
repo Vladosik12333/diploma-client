@@ -6,7 +6,12 @@ export type LlmProvider = 'OPENAI' | 'ANTHROPIC'
 
 export type PlanVariantType = 'INITIAL' | 'OPTIMIZED'
 
-export type PlanItemIssueType = 'NOT_FOUND' | 'CLOSED_AT_VISIT_TIME' | 'OVER_CAPACITY'
+export type PlanItemIssueType =
+  | 'NOT_FOUND'
+  | 'PERMANENTLY_CLOSED'
+  | 'DUPLICATE'
+  | 'CLOSED_AT_VISIT_TIME'
+  | 'NOT_ENOUGH_TRAVEL_TIME'
 
 export interface Provider {
   provider: LlmProvider
@@ -37,6 +42,7 @@ export interface PlanItem {
   issues: PlanItemIssueType[]
 }
 
+/** Scores are 1–5. */
 export interface PlanReview {
   provider: LlmProvider
   model: string
@@ -44,9 +50,7 @@ export interface PlanReview {
   variety: number
   pacing: number
   coherence: number
-  budgetFit: number
-  overallScore: number
-  summary: string
+  overall: number
 }
 
 export interface PlanVariant {

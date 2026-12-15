@@ -36,12 +36,12 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
 - Trip side is up to date with `diploma-trip-service`:
   - GeoNames city autocomplete (`geonameId`, `city`, `country`);
   - travel mode (`WALK`, `PUBLIC_TRANSPORT`, `CAR`), travellers 1–10, trips up to 3 days;
-  - budget in the destination's local currency (no currency picker).
+  - meals per day 0–3 (`MAX_MEALS_PER_DAY`); no budget.
 - Plan side is up to date with `diploma-plan-service`:
   - the provider select is filled from `GET /plan/v1/providers` (`{ provider, model }`); the user picks only the
     provider, the model is shown next to it;
-  - plan items carry `placeId`, `importance` and `issues: PlanItemIssueType[]`; the backend sorts items by day and start time
-    and computes `durationMinutes` and `travelMinutes` (gap since the previous item of the day); the UI does no
+  - plan items carry `placeId`, `name`, `googlePlaceId`, `importance` and `issues: PlanItemIssueType[]`; the
+    backend sorts items by day and start time and computes `durationMinutes` and `travelMinutes` (gap since the previous item of the day); the UI does no
     time maths or sorting;
   - `TripPlan.vue`: plans as scrollable tabs ("Plan N · Provider", spinner while generating), an info line
     (provider · model · date), a progress line of statuses (Ready: all done; Failed: only the last step, shown as
@@ -49,6 +49,9 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
     travel row "40 min on foot" between stops, overlap warning).
 - Form controls share `line-height: 1.25rem` in `CreateTripDialog.vue` so selects match input heights.
 - Missing: GeoNames attribution in the UI (required by CC BY).
+- `PlanItemIssueType` mirrors the optimizer's rules (`NOT_FOUND`, `PERMANENTLY_CLOSED`, `DUPLICATE`,
+  `CLOSED_AT_VISIT_TIME`, `NOT_ENOUGH_TRAVEL_TIME`), labelled in `TripPlan.vue` (`ISSUE_LABELS`).
+- Stale until step 5 of Plans: `PlanReview.budgetFit` (the budget is gone).
 
 ## Plans
 

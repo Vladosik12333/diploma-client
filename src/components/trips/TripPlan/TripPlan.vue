@@ -48,13 +48,14 @@ const TRAVEL_SUFFIXES: Record<TravelMode, string> = {
   CAR: 'by car',
 }
 
-/** Generation stages in order, shown as a progress line while the plan is not final. */
 const PROGRESS_STEPS: GenerationStatus[] = ['PENDING', 'GENERATING', 'OPTIMIZING', 'REVIEWING', 'DONE']
 
 const ISSUE_LABELS: Record<PlanItemIssueType, string> = {
   NOT_FOUND: 'Place not found',
+  PERMANENTLY_CLOSED: 'Closed',
+  DUPLICATE: 'Duplicate place',
   CLOSED_AT_VISIT_TIME: 'Closed at visit time',
-  OVER_CAPACITY: 'Too busy',
+  NOT_ENOUGH_TRAVEL_TIME: 'Not enough travel time',
 }
 
 const PROVIDER_LABELS: Record<LlmProvider, string> = {
@@ -62,7 +63,7 @@ const PROVIDER_LABELS: Record<LlmProvider, string> = {
   ANTHROPIC: 'Anthropic',
 }
 
-const POLL_INTERVAL_MS = 3000
+const POLL_INTERVAL_MS = 1500
 
 const VARIANT_OPTIONS: { label: string; value: PlanVariantType }[] = [
   { label: 'Optimized', value: 'OPTIMIZED' },
@@ -325,14 +326,13 @@ watch(selectedPlanId, () => loadPlan())
             />
             <Tag
               v-if="variant?.review"
-              :value="`Score ${variant.review.overallScore}/10`"
+              :value="`Score ${variant.review.overall}/5`"
               icon="pi pi-star"
               severity="secondary"
               rounded
             />
           </div>
 
-          <p v-if="variant?.review" class="plan-review text-muted">{{ variant.review.summary }}</p>
 
           <p v-if="!days.length" class="text-muted">This plan has no activities.</p>
 
@@ -483,10 +483,6 @@ watch(selectedPlanId, () => loadPlan())
   justify-content: space-between;
   gap: tokens.$space-md;
   margin-bottom: tokens.$space-sm;
-}
-
-.trip-plan .plan-review {
-  margin-bottom: tokens.$space-md;
 }
 
 .plan-day + .plan-day {
