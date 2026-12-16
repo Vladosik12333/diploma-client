@@ -38,8 +38,9 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
   - travel mode (`WALK`, `PUBLIC_TRANSPORT`, `CAR`), travellers 1–10, trips up to 3 days;
   - meals per day 0–3 (`MAX_MEALS_PER_DAY`); no budget.
 - Plan side is up to date with `diploma-plan-service`:
-  - the provider select is filled from `GET /plan/v1/providers` (`{ provider, model }`); the user picks only the
-    provider, the model is shown next to it;
+  - no provider choice: the backend uses OpenAI only and its configured model; the generate request is
+    `{ tripId }`, the plan shows its `model`;
+  - each variant carries an optional `review` (1–5 scores; the toolbar shows `overall`);
   - plan items carry `placeId`, `name`, `googlePlaceId`, `importance` and `issues: PlanItemIssueType[]`; the
     backend sorts items by day and start time and computes `durationMinutes` and `travelMinutes` (gap since the previous item of the day); the UI does no
     time maths or sorting;

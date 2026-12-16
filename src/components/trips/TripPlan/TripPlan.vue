@@ -5,7 +5,6 @@ import Button from 'primevue/button'
 import Card from 'primevue/card'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
-import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
@@ -17,16 +16,13 @@ import { useLatestRequest } from '@/helpers/requests.ts'
 import {
   generatePlan,
   getPlan,
-  getProviders,
   getTripPlans,
   isFinalStatus,
   type GenerationStatus,
-  type LlmProvider,
   type PlanDetails,
   type PlanItem,
   type PlanItemIssueType,
   type PlanSummary,
-  type Provider,
   type PlanVariantType,
 } from '@/services/plans.ts'
 import { CURRENT_USER_ID, type TravelMode } from '@/services/trips.ts'
@@ -58,11 +54,6 @@ const ISSUE_LABELS: Record<PlanItemIssueType, string> = {
   NOT_ENOUGH_TRAVEL_TIME: 'Not enough travel time',
 }
 
-const PROVIDER_LABELS: Record<LlmProvider, string> = {
-  OPENAI: 'OpenAI',
-  ANTHROPIC: 'Anthropic',
-}
-
 const POLL_INTERVAL_MS = 1500
 
 const VARIANT_OPTIONS: { label: string; value: PlanVariantType }[] = [
@@ -81,8 +72,6 @@ const planError = ref('')
 
 const variantType = ref<PlanVariantType>('OPTIMIZED')
 
-const providers = ref<Provider[]>([])
-const provider = ref<LlmProvider | null>(null)
 const generating = ref(false)
 const generateError = ref('')
 
@@ -93,18 +82,11 @@ const poll = useTimeoutFn(() => loadPlan({ silent: true }), POLL_INTERVAL_MS, { 
 const plansRequest = useLatestRequest()
 const planRequest = useLatestRequest()
 
-const providerOptions = computed(() =>
-  providers.value.map((option) => ({
-    value: option.provider,
-    label: `${PROVIDER_LABELS[option.provider]} · ${option.model}`,
-  })),
-)
-
 /** Plans come newest first; numbers count from the oldest so a plan keeps its number when new ones are added. */
 const planTabs = computed(() =>
   plans.value.map((summary, index) => ({
     id: summary.id,
-    label: `Plan ${plans.value.length - index} · ${PROVIDER_LABELS[summary.provider]}`,
+    label: `Plan ${plans.value.length - index}`,
     title: `${formatDateTime(summary.createdAt)} · ${summary.model} · ${STATUS_LABELS[summary.status]}`,
     icon: isFinalStatus(summary.status) ? null : 'pi pi-spin pi-spinner',
   })),
@@ -149,15 +131,6 @@ const days = computed(() => {
   }
   return [...byDay].map(([date, dayItems]) => ({ date, items: dayItems }))
 })
-
-async function loadProviders() {
-  try {
-    providers.value = await getProviders()
-    provider.value = providers.value[0]?.provider ?? null
-  } catch {
-    generateError.value = 'Could not load AI providers.'
-  }
-}
 
 async function loadPlans() {
   const signal = plansRequest.next()
@@ -204,13 +177,11 @@ async function loadPlan({ silent = false } = {}) {
 }
 
 async function startGeneration() {
-  if (!provider.value) return
-
   generating.value = true
   generateError.value = ''
 
   try {
-    const summary = await generatePlan(CURRENT_USER_ID, { tripId: props.tripId, provider: provider.value })
+    const summary = await generatePlan(CURRENT_USER_ID, { tripId: props.tripId })
     plans.value = [summary, ...plans.value]
     selectedPlanId.value = summary.id
   } catch (error) {
@@ -220,7 +191,6 @@ async function startGeneration() {
   }
 }
 
-loadProviders()
 watch(() => props.tripId, loadPlans, { immediate: true })
 watch(selectedPlanId, () => loadPlan())
 </script>
@@ -231,21 +201,13 @@ watch(selectedPlanId, () => loadPlan())
       <div class="plan-heading">
         <span>Plan</span>
         <div class="plan-actions">
-          <Select
-            v-model="provider"
-            :options="providerOptions"
-            option-label="label"
-            option-value="value"
-            aria-label="AI provider"
-            size="small"
-          />
           <Button
             type="button"
             :label="plans.length ? 'Generate new plan' : 'Generate plan'"
             icon="pi pi-sparkles"
             size="small"
             :loading="generating"
-            :disabled="plansLoading || generationInProgress || !provider"
+            :disabled="plansLoading || generationInProgress"
             @click="startGeneration"
           />
         </div>
@@ -281,7 +243,7 @@ watch(selectedPlanId, () => loadPlan())
         <Button type="button" label="Try again" link size="small" @click="loadPlans" />
       </Message>
 
-      <p v-else-if="!plans.length" class="text-muted">No plans generated for this trip yet. Pick an AI provider and generate one.</p>
+      <p v-else-if="!plans.length" class="text-muted">No plans generated for this trip yet.</p>
 
       <Message v-else-if="planError" severity="error" :closable="false">
         {{ planError }}
@@ -291,7 +253,7 @@ watch(selectedPlanId, () => loadPlan())
       <template v-else-if="plan">
         <div class="plan-info">
           <span class="text-muted">
-            {{ PROVIDER_LABELS[plan.provider] }} · {{ plan.model }} · {{ formatDateTime(plan.createdAt) }}
+            {{ plan.model }} · {{ formatDateTime(plan.createdAt) }}
           </span>
         </div>
 
@@ -308,7 +270,7 @@ watch(selectedPlanId, () => loadPlan())
         </ol>
 
         <Message v-if="plan.status === 'FAILED'" severity="error" icon="pi pi-times-circle" :closable="false">
-          This plan could not be generated. Generate a new plan to try again, possibly with another AI provider.
+          This plan could not be generated. Generate a new plan to try again.
         </Message>
 
         <p v-else-if="plan.status !== 'DONE'" class="text-muted">

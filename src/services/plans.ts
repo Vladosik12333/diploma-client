@@ -2,7 +2,7 @@ import { planApiUrl, type ApiResponse } from './api.ts'
 
 export type GenerationStatus = 'PENDING' | 'GENERATING' | 'OPTIMIZING' | 'REVIEWING' | 'DONE' | 'FAILED'
 
-export type LlmProvider = 'OPENAI' | 'ANTHROPIC'
+export type LlmProvider = 'OPENAI'
 
 export type PlanVariantType = 'INITIAL' | 'OPTIMIZED'
 
@@ -12,11 +12,6 @@ export type PlanItemIssueType =
   | 'DUPLICATE'
   | 'CLOSED_AT_VISIT_TIME'
   | 'NOT_ENOUGH_TRAVEL_TIME'
-
-export interface Provider {
-  provider: LlmProvider
-  model: string
-}
 
 export interface PlanSummary {
   id: number
@@ -65,18 +60,6 @@ export interface PlanDetails extends PlanSummary {
   optimized: PlanVariant | null
 }
 
-export async function getProviders(signal?: AbortSignal): Promise<Provider[]> {
-  const response = await fetch(`${planApiUrl}/providers`, { signal })
-
-  if (!response.ok) {
-    throw new Error(`Could not load AI providers (${response.status}).`)
-  }
-
-  const body = await response.json() as ApiResponse<Provider[]>
-  if (!body.success) throw new Error(body.message || 'Could not load AI providers.')
-  return body.data
-}
-
 export async function getTripPlans(tripId: number, userId: number, signal?: AbortSignal): Promise<PlanSummary[]> {
   const params = new URLSearchParams({ tripId: String(tripId), userId: String(userId) })
   const response = await fetch(`${planApiUrl}/plans?${params}`, { signal })
@@ -105,7 +88,6 @@ export async function getPlan(id: number, userId: number, signal?: AbortSignal):
 
 export interface GeneratePlanRequest {
   tripId: number
-  provider: LlmProvider
 }
 
 export const isFinalStatus = (status: GenerationStatus) => status === 'DONE' || status === 'FAILED'
