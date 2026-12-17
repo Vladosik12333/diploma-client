@@ -17,3 +17,11 @@ export function formatDuration(minutes: number) {
   if (!hours) return `${rest} min`
   return rest ? `${hours} h ${rest} min` : `${hours} h`
 }
+
+/** "45 s", "2 min", "1 min 20 s". */
+export function formatSeconds(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  if (!minutes) return `${rest} s`
+  return rest ? `${minutes} min ${rest} s` : `${minutes} min`
+}

@@ -6,6 +6,16 @@ export type LlmProvider = 'OPENAI'
 
 export type PlanVariantType = 'INITIAL' | 'OPTIMIZED'
 
+export type PlanFailureReason =
+  | 'LLM_CALL_FAILED'
+  | 'LLM_INVALID_RESPONSE'
+  | 'PLACES_UNAVAILABLE'
+  | 'INTERRUPTED'
+  | 'INTERNAL'
+
+/** `LLM` = suggested by the LLM; `SEARCH` = substitute found by the optimizer. */
+export type PlanPlaceSource = 'LLM' | 'SEARCH'
+
 export type PlanItemIssueType =
   | 'NOT_FOUND'
   | 'PERMANENTLY_CLOSED'
@@ -30,6 +40,7 @@ export interface PlanItem {
   name: string
   googlePlaceId: string | null
   importance: number | null
+  source: PlanPlaceSource
   startTime: string | null
   endTime: string | null
   durationMinutes: number | null
@@ -55,9 +66,17 @@ export interface PlanVariant {
   review: PlanReview | null
 }
 
+/**
+ * `failedStatus` is the step a FAILED plan was at, `failureReason` why (both null for plans that failed before they
+ * were recorded). `finishedAt` and `generationSeconds` are set once the plan is DONE or FAILED.
+ */
 export interface PlanDetails extends PlanSummary {
+  failedStatus: GenerationStatus | null
+  failureReason: PlanFailureReason | null
   initial: PlanVariant | null
   optimized: PlanVariant | null
+  finishedAt: string | null
+  generationSeconds: number | null
 }
 
 export async function getTripPlans(tripId: number, userId: number, signal?: AbortSignal): Promise<PlanSummary[]> {
