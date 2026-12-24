@@ -32,9 +32,9 @@ import {
   type PlanSummary,
   type PlanVariantType,
 } from '@/services/plans.ts'
-import { CURRENT_USER_ID, type TravelMode } from '@/services/trips.ts'
+import { CURRENT_USER_ID } from '@/services/trips.ts'
 
-const props = defineProps<{ tripId: number; travelMode: TravelMode }>()
+const props = defineProps<{ tripId: number }>()
 
 const STATUS_LABELS: Record<GenerationStatus, string> = {
   PENDING: 'Queued',
@@ -64,12 +64,6 @@ const REVIEW_CRITERIA: { key: Exclude<keyof PlanReview, 'provider' | 'model'>; l
   { key: 'coherence', label: 'Coherence' },
   { key: 'overall', label: 'Overall' },
 ]
-
-const TRAVEL_SUFFIXES: Record<TravelMode, string> = {
-  WALK: 'on foot',
-  PUBLIC_TRANSPORT: 'by public transport',
-  CAR: 'by car',
-}
 
 const PROGRESS_STEPS: GenerationStatus[] = ['PENDING', 'GENERATING', 'OPTIMIZING', 'REVIEWING', 'DONE']
 
@@ -408,7 +402,7 @@ watch(selectedPlanId, () => loadPlan())
                   <template v-if="row.item.travelMinutes >= 0">
                     <i class="pi pi-arrow-down" aria-hidden="true"></i>
                     <span v-if="row.item.travelMinutes > 0" class="travel-part">
-                      {{ formatDuration(row.item.travelMinutes) }} {{ TRAVEL_SUFFIXES[travelMode] }}
+                      {{ formatDuration(row.item.travelMinutes) }} to the next stop
                     </span>
                     <span v-if="row.item.freeMinutes > 0" class="travel-part">
                       {{ formatDuration(row.item.freeMinutes) }} free

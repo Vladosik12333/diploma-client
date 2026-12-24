@@ -113,7 +113,7 @@ function backToTrips() {
         </template>
       </Card>
 
-      <TripPlan :trip-id="trip.id" :travel-mode="trip.travelMode" />
+      <TripPlan :trip-id="trip.id" />
     </template>
   </main>
 </template>
