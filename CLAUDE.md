@@ -61,7 +61,8 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
     decision): the UI does not trace how items changed between the variants, so a lone substitute mark would be a
     partial story.
 - Form controls share `line-height: 1.25rem` in `CreateTripDialog.vue` so selects match input heights.
-- Missing: GeoNames attribution in the UI (required by CC BY).
+- No GeoNames attribution in the UI, by decision: a diploma project, GeoNames (CC BY) is credited in the thesis's
+  references.
 - `PlanItemIssueType` mirrors the optimizer's rules (`NOT_FOUND`, `PERMANENTLY_CLOSED`, `DUPLICATE`,
   `CLOSED_AT_VISIT_TIME`, `NOT_ENOUGH_TRAVEL_TIME`), labelled in `TripPlan.vue` (`ISSUE_LABELS`); `ISSUE_TAGS`
   mirrors the backend's `PlanItemIssueSeverity` (FATAL → red `danger` tag, FIXABLE → orange `warn`) and must be
