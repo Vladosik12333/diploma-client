@@ -23,6 +23,9 @@ export type PlanItemIssueType =
   | 'CLOSED_AT_VISIT_TIME'
   | 'NOT_ENOUGH_TRAVEL_TIME'
 
+/** `RETIMED` and `REPLACED` are on OPTIMIZED items; `DROPPED` is on the INITIAL item that has no slot left. */
+export type PlanItemChangeType = 'RETIMED' | 'REPLACED' | 'DROPPED'
+
 export interface PlanSummary {
   id: number
   tripId: number
@@ -46,6 +49,7 @@ export interface PlanItem {
   travelMinutes: number | null
   freeMinutes: number | null
   issues: PlanItemIssueType[]
+  change: PlanItemChangeType | null
 }
 
 /** Scores are 1–5. */

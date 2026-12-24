@@ -26,6 +26,7 @@ import {
   type PlanDetails,
   type PlanFailureReason,
   type PlanItem,
+  type PlanItemChangeType,
   type PlanItemIssueType,
   type PlanReview,
   type PlanSummary,
@@ -86,6 +87,18 @@ const ISSUE_TAGS: Record<PlanItemIssueType, { severity: 'danger' | 'warn'; icon:
   DUPLICATE: { severity: 'danger', icon: 'pi pi-times-circle' },
   CLOSED_AT_VISIT_TIME: { severity: 'warn', icon: 'pi pi-exclamation-triangle' },
   NOT_ENOUGH_TRAVEL_TIME: { severity: 'warn', icon: 'pi pi-exclamation-triangle' },
+}
+
+const CHANGE_LABELS: Record<PlanItemChangeType, string> = {
+  RETIMED: 'Retimed',
+  REPLACED: 'Replaced',
+  DROPPED: 'Dropped',
+}
+
+const CHANGE_TAGS: Record<PlanItemChangeType, { severity: 'info' | 'secondary'; icon: string }> = {
+  RETIMED: { severity: 'info', icon: 'pi pi-clock' },
+  REPLACED: { severity: 'info', icon: 'pi pi-sync' },
+  DROPPED: { severity: 'secondary', icon: 'pi pi-ban' },
 }
 
 const POLL_INTERVAL_MS = 1500
@@ -424,13 +437,19 @@ watch(selectedPlanId, () => loadPlan())
                       <span v-if="row.item.durationMinutes > 0" class="meta-value">{{ formatDuration(row.item.durationMinutes) }}</span>
                     </div>
                   </div>
-                  <div v-if="row.item.issues.length" class="stop-tags">
+                  <div v-if="row.item.issues.length || row.item.change" class="stop-tags">
                     <Tag
                       v-for="issue in (row as DayRow).item.issues"
                       :key="issue"
                       :value="ISSUE_LABELS[issue]"
                       :icon="ISSUE_TAGS[issue].icon"
                       :severity="ISSUE_TAGS[issue].severity"
+                    />
+                    <Tag
+                      v-if="(row as DayRow).item.change"
+                      :value="CHANGE_LABELS[(row as DayRow).item.change!]"
+                      :icon="CHANGE_TAGS[(row as DayRow).item.change!].icon"
+                      :severity="CHANGE_TAGS[(row as DayRow).item.change!].severity"
                     />
                   </div>
                 </div>

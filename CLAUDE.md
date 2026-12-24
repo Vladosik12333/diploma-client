@@ -57,9 +57,9 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
     a Details popover was tried and removed) and each day as a vertical `Timeline`
     (rows built in `days`: each stop with its time range in the opposite slot, and before it a separate travel row
     without time, "40 min on foot", "20 min on foot · 3 h 10 min free" (OPTIMIZED) or an overlap warning; inside the stop it read as happening at the stop's time). Stop names link to Google Maps by `googlePlaceId`; issue tags on the
-    right, small (.75rem, weight 500), not rounded. `source` is received but not shown (no "Substitute" tag, by
-    decision): the UI does not trace how items changed between the variants, so a lone substitute mark would be a
-    partial story.
+    right, small (.75rem, weight 500), not rounded. Change tags next to them from the item's `change`
+    (`CHANGE_LABELS`/`CHANGE_TAGS`): Retimed and Replaced (blue `info`) on OPTIMIZED stops, Dropped (grey
+    `secondary`) on INITIAL stops. `source` is received but not shown (Replaced covers it).
 - Form controls share `line-height: 1.25rem` in `CreateTripDialog.vue` so selects match input heights.
 - No GeoNames attribution in the UI, by decision: a diploma project, GeoNames (CC BY) is credited in the thesis's
   references.
