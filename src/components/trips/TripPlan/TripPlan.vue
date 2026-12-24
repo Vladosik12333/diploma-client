@@ -355,7 +355,7 @@ watch(selectedPlanId, () => loadPlan())
           </template>
         </Timeline>
 
-        <Message v-if="plan.status === 'FAILED'" severity="error" icon="pi pi-times-circle" :closable="false">
+        <Message v-if="plan.status === 'FAILED'" class="plan-failure" severity="error" :closable="false">
           <template v-if="plan.failedStatus">
             This plan failed at the {{ STATUS_LABELS[plan.failedStatus] }} step. Generate a new plan to try again.
           </template>
@@ -363,11 +363,7 @@ watch(selectedPlanId, () => loadPlan())
           <div v-if="plan.failureReason" class="failure-reason">{{ FAILURE_REASON_LABELS[plan.failureReason] }}</div>
         </Message>
 
-        <p v-else-if="plan.status !== 'DONE'" class="text-muted">
-          This can take a minute, the plan will appear here when it's ready.
-        </p>
-
-        <template v-else>
+        <template v-else-if="plan.status === 'DONE'">
           <DataTable v-if="reviewRows.length" :value="reviewRows" data-key="label" size="small" class="review-table">
             <Column field="label" header="Scores 1–5" class="review-label" />
             <Column
@@ -613,6 +609,11 @@ span.progress-step--active {
   border-left: var(--p-timeline-event-connector-size, 2px) solid var(--p-timeline-event-connector-color, var(--p-content-border-color));
 }
 
+// The line ends with the last stop's text
+.day-timeline :deep(.p-timeline-event:last-child .p-timeline-event-content) {
+  padding-bottom: 0;
+}
+
 .stop {
   display: flex;
   align-items: flex-start;
@@ -660,6 +661,11 @@ a.stop-name {
     color: var(--p-primary-color);
     text-decoration: underline;
   }
+}
+
+.plan-failure :deep(.p-message-content) {
+  justify-content: center;
+  text-align: center;
 }
 
 .failure-reason {
