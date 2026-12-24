@@ -184,7 +184,7 @@ const days = computed(() => {
   const byDay = new Map<string, DayRow[]>()
   for (const item of variant.value?.items ?? []) {
     const rows = byDay.get(item.dayDate) ?? []
-    if (item.travelMinutes) rows.push({ key: `travel-${item.id}`, item, travel: true })
+    if (item.travelMinutes || item.freeMinutes) rows.push({ key: `travel-${item.id}`, item, travel: true })
     rows.push({ key: `stop-${item.id}`, item, travel: false })
     byDay.set(item.dayDate, rows)
   }
@@ -396,9 +396,14 @@ watch(selectedPlanId, () => loadPlan())
                   class="stop-travel"
                   :class="{ 'stop-travel--overlap': row.item.travelMinutes < 0 }"
                 >
-                  <template v-if="row.item.travelMinutes > 0">
+                  <template v-if="row.item.travelMinutes >= 0">
                     <i class="pi pi-arrow-down" aria-hidden="true"></i>
-                    {{ formatDuration(row.item.travelMinutes) }} {{ TRAVEL_SUFFIXES[travelMode] }}
+                    <span v-if="row.item.travelMinutes > 0" class="travel-part">
+                      {{ formatDuration(row.item.travelMinutes) }} {{ TRAVEL_SUFFIXES[travelMode] }}
+                    </span>
+                    <span v-if="row.item.freeMinutes > 0" class="travel-part">
+                      {{ formatDuration(row.item.freeMinutes) }} free
+                    </span>
                   </template>
                   <template v-else>
                     <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -686,6 +691,11 @@ a.stop-name {
 
   i {
     font-size: .75rem;
+  }
+
+  .travel-part + .travel-part::before {
+    margin-right: .375rem;
+    content: '·';
   }
 }
 

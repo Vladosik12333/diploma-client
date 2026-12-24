@@ -32,7 +32,6 @@ export interface PlanSummary {
   createdAt: string
 }
 
-/** Items come sorted by day and start time; durations are computed by the backend. */
 export interface PlanItem {
   id: number
   placeId: number
@@ -45,6 +44,7 @@ export interface PlanItem {
   endTime: string | null
   durationMinutes: number | null
   travelMinutes: number | null
+  freeMinutes: number | null
   issues: PlanItemIssueType[]
 }
 

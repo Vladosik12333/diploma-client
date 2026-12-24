@@ -43,8 +43,9 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
     `{ tripId }`, the plan shows its `model`;
   - each variant carries an optional `review` (1–5 scores);
   - plan items carry `placeId`, `name`, `googlePlaceId`, `importance`, `source` and `issues: PlanItemIssueType[]`; the
-    backend sorts items by day and start time and computes `durationMinutes` and `travelMinutes` (gap since the previous item of the day); the UI does no
-    time maths or sorting;
+    backend sorts items by day and start time and computes `durationMinutes`, `travelMinutes` and `freeMinutes` (OPTIMIZED: the optimizer's estimate and
+    the rest of the gap; INITIAL: the gap as the LLM's travel, negative on overlap, no free time); the UI does no time
+    maths or sorting;
   - `TripPlan.vue`: the switch says "Optimized version" / "Initial version" (section titles were tried and
     removed); plans as scrollable tabs ("Plan Revision N", spinner while generating), a progress line of statuses (horizontal PrimeVue `Timeline`, icon markers, labels centred
     under them; the `Stepper` was tried and looked worse; Done: all done; Failed: the backend's `failedStatus` step in
@@ -55,7 +56,7 @@ Sibling repos in `../`: `diploma-gateway`, `diploma-trip-service`, `diploma-plan
     Started … · Finished … · Duration 40 s" (`dl`, items without data yet are left out, wraps only between items;
     a Details popover was tried and removed) and each day as a vertical `Timeline`
     (rows built in `days`: each stop with its time range in the opposite slot, and before it a separate travel row
-    without time, "40 min on foot" or an overlap warning; inside the stop it read as happening at the stop's time). Stop names link to Google Maps by `googlePlaceId`; issue tags on the
+    without time, "40 min on foot", "20 min on foot · 3 h 10 min free" (OPTIMIZED) or an overlap warning; inside the stop it read as happening at the stop's time). Stop names link to Google Maps by `googlePlaceId`; issue tags on the
     right, small (.75rem, weight 500), not rounded. `source` is received but not shown (no "Substitute" tag, by
     decision): the UI does not trace how items changed between the variants, so a lone substitute mark would be a
     partial story.
